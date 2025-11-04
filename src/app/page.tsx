@@ -18,8 +18,6 @@ const formSchema = z.object({
   applicant_name: z.string().min(1, "Applicant name is required"),
   req_date: z.string().min(1, "Request date is required"),
   cutting: z.boolean(),
-  wa_pre_time: z.string().min(1, "WA pre time is required"),
-  ad_pre_time: z.string().min(1, "AD pre time is required"),
   pipe_remove: z.boolean(),
   welding: z.boolean(),
   machinery_remove: z.boolean(),
@@ -124,17 +122,14 @@ export default function Home() {
       applicant_name: "John Doe",
       req_date: new Date().toLocaleDateString(),
       cutting: false,
-      wa_pre_time: formatTime(now),
-      ad_pre_time: formatTime(now),
       pipe_remove: true,
       welding: false,
       machinery_remove: false,
       others_activity: true,
-      // Temperature defaults (°C)
-      w_t_pre: "25", w_t_1: "26", w_t_2: "25", w_t_3: "27",
-      ad1_t_pre: "24", ad1_t_1: "25", ad1_t_2: "24", ad1_t_3: "26",
-      ad2_t_pre: "23", ad2_t_1: "24", ad2_t_2: "23", ad2_t_3: "25",
-      // O2 defaults (%)
+      // time to check defaults
+      w_t_pre: formatTime(now), w_t_1: formatTime(now), w_t_2: formatTime(now), w_t_3: formatTime(now),
+      ad1_t_pre: formatTime(now), ad1_t_1: formatTime(now), ad1_t_2: formatTime(now), ad1_t_3: formatTime(now),
+      ad2_t_pre: formatTime(now), ad2_t_1: formatTime(now), ad2_t_2: formatTime(now), ad2_t_3: formatTime(now),
       w_o2_pre: "20.9", w_o2_1: "20.8", w_o2_2: "20.9", w_o2_3: "20.7",
       ad1_o2_pre: "20.8", ad1_o2_1: "20.9", ad1_o2_2: "20.8", ad1_o2_3: "20.9",
       ad2_o2_pre: "20.7", ad2_o2_1: "20.8", ad2_o2_2: "20.7", ad2_o2_3: "20.8",
@@ -178,7 +173,7 @@ export default function Home() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+        const errorData = await response.json().catch(() => ({error: 'Unknown error'}));
         console.error('Failed to generate document:', errorData);
         alert(`Failed to generate document: ${errorData.error || response.statusText}`);
         return;
@@ -310,41 +305,6 @@ export default function Home() {
                     </FormItem>
                   )}
                 />
-
-                <FormField
-                  control={form.control}
-                  name="wa_pre_time"
-                  render={({field}) => (
-                    <FormItem>
-                      <FormLabel>Workng Area Pre Entry Time</FormLabel>
-                      <FormControl>
-                         <Input
-                          type="time"
-                          id="time-picker"
-                          placeholder={"Enter Working Area Pre Entry Time"}
-                          step="1"
-                          className="bg-background appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage/>
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="ad_pre_time"
-                  render={({field}) => (
-                    <FormItem>
-                      <FormLabel>Adjoining Area-1 Pre Entry Time</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Enter AD pre time" {...field} />
-                      </FormControl>
-                      <FormMessage/>
-                    </FormItem>
-                  )}
-                />
               </div>
 
               <FormField
@@ -456,7 +416,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <AtmosphereStatus form={form} />
+              <AtmosphereStatus form={form}/>
 
               <Button type="submit" className="w-full md:w-auto">
                 Generate Document
