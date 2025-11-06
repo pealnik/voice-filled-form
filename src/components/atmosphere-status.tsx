@@ -32,13 +32,47 @@ export function AtmosphereStatus({ form }: AtmosphereStatusProps) {
 
   const times = ["pre", "1", "2", "3"]
 
+  const handleDataExtracted = (data: Record<string, string>) => {
+    // Get current time in HH:MM:SS format (with seconds)
+    const currentTime = new Date().toTimeString().slice(0, 8);
+
+    // Track which area/time combinations we've seen
+    const timeFieldsToUpdate = new Set<string>();
+
+    // Update form values with extracted atmospheric data
+    Object.entries(data).forEach(([fieldName, value]) => {
+      // Only update atmospheric fields (those with prefixes w_, ad1_, ad2_)
+      if (fieldName.startsWith('w_') || fieldName.startsWith('ad1_') || fieldName.startsWith('ad2_')) {
+        form.setValue(fieldName, value);
+
+        // Extract area and time from field name (format: area_measurement_time)
+        // e.g., "w_o2_pre" -> area: "w", time: "pre"
+        const parts = fieldName.split('_');
+        if (parts.length === 3) {
+          const area = parts[0]; // w, ad1, ad2
+          const time = parts[2]; // pre, 1, 2, 3
+          const timeField = `${area}_t_${time}`;
+          timeFieldsToUpdate.add(timeField);
+        }
+      }
+    });
+
+    // Set the time for all the columns that were updated (only if not already set)
+    timeFieldsToUpdate.forEach(timeField => {
+      const existingTime = form.getValues(timeField);
+      if (!existingTime || existingTime.trim() === '') {
+        form.setValue(timeField, currentTime);
+      }
+    });
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-medium">Atmosphere Status</h3>
       </div>
 
-      <VoiceInput/>
+      <VoiceInput onDataExtracted={handleDataExtracted} />
 
       <Accordion type="single" collapsible>
         <AccordionItem value="atmosphere-status">
@@ -76,13 +110,13 @@ export function AtmosphereStatus({ form }: AtmosphereStatusProps) {
                         times.map((t) => {
                           const fieldName = `${a.prefix}_${m.prefix}_${t}`
 
-                          // time-of-check (t) -> use time input; others -> numbers/text
+                          // time-of-check (t) -> use time input with step="1" for HH:MM:SS; others -> numbers/text
                           const isTime = m.prefix === 't'
                           const inputProps = isTime
-                            ? { type: 'time', placeholder: 'HH:MM' }
+                            ? { type: 'time' as const, step: '1' }
                             : (m.prefix === 'o2' || m.prefix === 'lel' || m.prefix === 'co' || m.prefix === 'h2s')
-                              ? { type: 'number', step: 'any', placeholder: '0' }
-                              : { type: 'text', placeholder: '' }
+                              ? { type: 'number' as const, step: 'any', placeholder: '0' }
+                              : { type: 'text' as const, placeholder: '' }
 
                           return (
                             <TableCell key={`${a.prefix}_${t}`}>

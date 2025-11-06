@@ -1,4 +1,5 @@
 "use client";
+import React from "react";
 import {Button} from "@/components/ui/button";
 import {Form, FormControl, FormField, FormItem, FormLabel, FormMessage} from "@/components/ui/form";
 import {Input} from "@/components/ui/input";
@@ -126,33 +127,16 @@ export default function Home() {
       welding: false,
       machinery_remove: false,
       others_activity: true,
-      // time to check defaults
-      w_t_pre: formatTime(now), w_t_1: formatTime(now), w_t_2: formatTime(now), w_t_3: formatTime(now),
-      ad1_t_pre: formatTime(now), ad1_t_1: formatTime(now), ad1_t_2: formatTime(now), ad1_t_3: formatTime(now),
-      ad2_t_pre: formatTime(now), ad2_t_1: formatTime(now), ad2_t_2: formatTime(now), ad2_t_3: formatTime(now),
-      w_o2_pre: "20.9", w_o2_1: "20.8", w_o2_2: "20.9", w_o2_3: "20.7",
-      ad1_o2_pre: "20.8", ad1_o2_1: "20.9", ad1_o2_2: "20.8", ad1_o2_3: "20.9",
-      ad2_o2_pre: "20.7", ad2_o2_1: "20.8", ad2_o2_2: "20.7", ad2_o2_3: "20.8",
-      // LEL defaults (%)
-      w_lel_pre: "0", w_lel_1: "0", w_lel_2: "0", w_lel_3: "0",
-      ad1_lel_pre: "0", ad1_lel_1: "0", ad1_lel_2: "0", ad1_lel_3: "0",
-      ad2_lel_pre: "0", ad2_lel_1: "0", ad2_lel_2: "0", ad2_lel_3: "0",
-      // CO defaults (ppm)
-      w_co_pre: "2", w_co_1: "3", w_co_2: "2", w_co_3: "3",
-      ad1_co_pre: "1", ad1_co_1: "2", ad1_co_2: "1", ad1_co_3: "2",
-      ad2_co_pre: "1", ad2_co_1: "1", ad2_co_2: "1", ad2_co_3: "2",
-      // H2S defaults (ppm)
-      w_h2s_pre: "0", w_h2s_1: "0", w_h2s_2: "0", w_h2s_3: "0",
-      ad1_h2s_pre: "0", ad1_h2s_1: "0", ad1_h2s_2: "0", ad1_h2s_3: "0",
-      ad2_h2s_pre: "0", ad2_h2s_1: "0", ad2_h2s_2: "0", ad2_h2s_3: "0",
-      // Others defaults
-      w_others_pre: "N/A", w_others_1: "N/A", w_others_2: "N/A", w_others_3: "N/A",
-      ad1_others_pre: "N/A", ad1_others_1: "N/A", ad1_others_2: "N/A", ad1_others_3: "N/A",
-      ad2_others_pre: "N/A", ad2_others_1: "N/A", ad2_others_2: "N/A", ad2_others_3: "N/A",
     },
   });
 
-  const onSubmit = async (data: FormValues) => {
+  const [isGeneratingDocx, setIsGeneratingDocx] = React.useState(false);
+  const [isGeneratingPdf, setIsGeneratingPdf] = React.useState(false);
+
+  const generateDocument = async (data: FormValues, format: 'docx' | 'pdf') => {
+    const setLoading = format === 'docx' ? setIsGeneratingDocx : setIsGeneratingPdf;
+
+    setLoading(true);
     try {
       // Filter out boolean fields that might not be in the template
       // Only send string fields to avoid template errors
@@ -164,7 +148,10 @@ export default function Home() {
         return acc;
       }, {} as Record<string, string>);
 
-      const response = await fetch('/api/generate-document', {
+      const endpoint = format === 'docx' ? '/api/generate-document' : '/api/generate-pdf';
+      const fileName = format === 'docx' ? 'output.docx' : 'output.pdf';
+
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -174,8 +161,8 @@ export default function Home() {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({error: 'Unknown error'}));
-        console.error('Failed to generate document:', errorData);
-        alert(`Failed to generate document: ${errorData.error || response.statusText}`);
+        console.error(`Failed to generate ${format.toUpperCase()}:`, errorData);
+        alert(`Failed to generate ${format.toUpperCase()}: ${errorData.error || response.statusText}`);
         return;
       }
 
@@ -183,16 +170,27 @@ export default function Home() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'output.docx';
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
 
     } catch (error) {
-      console.error('Error generating document:', error);
-      alert('An unexpected error occurred while generating the document.');
+      console.error(`Error generating ${format.toUpperCase()}:`, error);
+      alert(`An unexpected error occurred while generating the ${format.toUpperCase()}.`);
+    } finally {
+      setLoading(false);
     }
+  };
+
+  const onSubmit = async (data: FormValues) => {
+    await generateDocument(data, 'docx');
+  };
+
+  const onGeneratePdf = async () => {
+    const data = form.getValues();
+    await generateDocument(data, 'pdf');
   };
 
   return (
@@ -418,9 +416,15 @@ export default function Home() {
 
               <AtmosphereStatus form={form}/>
 
-              <Button type="submit" className="w-full md:w-auto">
-                Generate Document
-              </Button>
+              <div className="flex flex-col md:flex-row gap-4">
+                <Button
+                  type="submit"
+                  className="w-full md:w-auto"
+                  disabled={isGeneratingDocx || isGeneratingPdf}
+                >
+                  {isGeneratingDocx ? 'Generating DOCX...' : 'Generate DOCX'}
+                </Button>
+              </div>
             </form>
           </Form>
         </div>
