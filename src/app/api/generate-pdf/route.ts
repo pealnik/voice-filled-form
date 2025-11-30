@@ -12,11 +12,18 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     console.log('Received data for PDF:', JSON.stringify(body, null, 2));
 
+    // Determine which template to use based on mode
+    const mode = body.mode || 'pre-reading';
+    const templateFile = mode === 'final' ? 'template-transparent.docx' : 'template.docx';
+
+    // Remove mode from body so it doesn't interfere with template rendering
+    const { mode: _, ...templateData } = body;
+
     // Load the docx file from the public directory
-    const templatePath = path.resolve(process.cwd(), 'public', 'template.docx');
+    const templatePath = path.resolve(process.cwd(), 'public', templateFile);
 
     if (!fs.existsSync(templatePath)) {
-      return NextResponse.json({ error: 'Template file not found' }, { status: 404 });
+      return NextResponse.json({ error: `Template file not found: ${templateFile}` }, { status: 404 });
     }
 
     const content = fs.readFileSync(templatePath, 'binary');
@@ -29,7 +36,7 @@ export async function POST(req: NextRequest) {
 
     try {
       // Render the document
-      doc.render(body);
+      doc.render(templateData);
     } catch (error: unknown) {
       console.error('Error rendering document:', error);
 

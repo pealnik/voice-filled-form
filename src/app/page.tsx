@@ -132,6 +132,7 @@ export default function Home() {
 
   const [isGeneratingDocx, setIsGeneratingDocx] = React.useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = React.useState(false);
+  const [isFinalMode, setIsFinalMode] = React.useState(false);
 
   const generateDocument = async (data: FormValues, format: 'docx' | 'pdf') => {
     const setLoading = format === 'docx' ? setIsGeneratingDocx : setIsGeneratingPdf;
@@ -156,7 +157,10 @@ export default function Home() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(templateData),
+        body: JSON.stringify({
+          ...templateData,
+          mode: isFinalMode ? 'final' : 'pre-reading'
+        }),
       });
 
       if (!response.ok) {
@@ -204,6 +208,21 @@ export default function Home() {
             <p className="text-lg leading-8 text-zinc-600 dark:text-zinc-400">
               Fill in the form below to generate a DOCX file based on the template.
             </p>
+          </div>
+
+          <div className="flex items-center space-x-3 p-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900">
+            <Checkbox
+              id="mode-toggle"
+              checked={isFinalMode}
+              onCheckedChange={(checked) => setIsFinalMode(checked as boolean)}
+            />
+            <label
+              htmlFor="mode-toggle"
+              className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+            >
+              Final Mode (uses transparent template)
+              {!isFinalMode && <span className="ml-2 text-zinc-500">— Currently in Pre-reading mode</span>}
+            </label>
           </div>
 
           <Form {...form}>

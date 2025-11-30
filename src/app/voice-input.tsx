@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Mic, MicOff } from 'lucide-react'
+import { Play, Pause } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 type Props = {
@@ -125,7 +125,7 @@ export default function VoiceInput({ onTranscript, onEntry, onDataExtracted }: P
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 12 }}>
         <button
           type={"button"}
-          aria-label={recording ? 'Stop recording' : 'Start recording'}
+          aria-label={recording ? 'Pause recording' : 'Start recording'}
           onClick={() => (recording ? stopRecording() : startRecording())}
           disabled={processing}
           style={{
@@ -143,12 +143,12 @@ export default function VoiceInput({ onTranscript, onEntry, onDataExtracted }: P
             opacity: processing ? 0.7 : 1,
           }}
         >
-          {recording ? <MicOff color="white" size={22} /> : <Mic color="white" size={22} />}
+          {recording ? <Pause color="white" size={22} /> : <Play color="white" size={22} />}
         </button>
 
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div style={{ fontSize: 13, color: recording ? '#ff3b30' : processing ? '#ff9800' : '#333', fontWeight: 600 }}>
-            {processing ? 'Processing...' : recording ? 'Recording… Click to stop' : 'Click mic to start recording'}
+            {processing ? 'Processing...' : recording ? 'Recording… Click to pause & process' : 'Click to start recording'}
           </div>
         </div>
 
@@ -161,7 +161,7 @@ export default function VoiceInput({ onTranscript, onEntry, onDataExtracted }: P
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {finalEntries.length === 0 && (
-          <div style={{ color: '#666', fontSize: 13 }}>No voice entries yet — click the mic and speak.</div>
+          <div style={{ color: '#666', fontSize: 13 }}>No voice entries yet — click play to start recording.</div>
         )}
 
         {finalEntries.map((e, i) => (
